@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Fault Alarms - Pump Station SCADA{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>Pump Fault Alarms</h1>
+    <h2>Open alarms listed first</h2>
+    <table>
+        <tr><th>Time</th><th>Code</th><th>Description</th><th>Severity</th><th>Status</th><th>Action</th></tr>
+        {% for f in rows %}
+        <tr>
+            <td>{{ f['timestamp'] }}</td>
+            <td>{{ f['fault_code'] }}</td>
+            <td>{{ f['description'] }}</td>
+            <td><span class="badge badge-{{ f['severity'] }}">{{ f['severity'] }}</span></td>
+            <td>
+                {% if f['acknowledged'] %}
+                    Acknowledged by {{ f['acknowledged_by'] }}<br><span class="muted">{{ f['acknowledged_at'] }}</span>
+                {% else %}
+                    <span class="muted">Open</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if not f['acknowledged'] %}
+                <form method="POST" action="{{ url_for('acknowledge_fault', fault_id=f['id']) }}">
+                    <button class="btn btn-outline" type="submit">Acknowledge</button>
+                </form>
+                {% else %} — {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

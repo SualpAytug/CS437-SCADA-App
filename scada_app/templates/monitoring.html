@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Monitoring - Pump Station SCADA{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>Security Monitoring</h1>
+    <h2>Access, PLC activity and classified attacks</h2>
+    <div class="grid">
+        {% if summary %}
+            {% for s in summary %}
+            <div class="stat">
+                <div class="label">{{ s.attack_type }}</div>
+                <div class="value">{{ s.count }}</div>
+                <span class="badge badge-{{ s.severity }}">{{ s.severity }}</span>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">No attacks classified yet - this view fills in once vulnerability pages log events here.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h1>Event Log</h1>
+    <table>
+        <tr><th>Time (UTC)</th><th>Source IP</th><th>Page</th><th>Category</th><th>Attack Type</th><th>Severity</th><th>Details</th></tr>
+        {% for e in events %}
+        <tr>
+            <td>{{ e.timestamp }}</td>
+            <td>{{ e.source_ip or '—' }}</td>
+            <td>{{ e.page }}</td>
+            <td>{{ e.category }}</td>
+            <td>{{ e.attack_type or '—' }}</td>
+            <td><span class="badge badge-{{ e.severity or 'info' }}">{{ e.severity or 'info' }}</span></td>
+            <td class="muted">{{ e.details or '' }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}
