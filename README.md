@@ -6,8 +6,6 @@ assignment. The project models a realistic operational technology (OT)
 environment: a web-based control panel talking to two independent,
 simulated field PLCs over two different industrial protocols.
 
-Developed and maintained for CS437 Assignment - OT Security.
-
 ## Current status
 
 This repository currently holds the **clean baseline** version of the
@@ -61,36 +59,103 @@ web app, per vulnerability.
 └── README.md
 ```
 
-## Running it locally
+## Requirements
 
-You'll need Python 3.9+ and three terminals open in the project root.
+- Python 3.9 or newer (any Python 3.9-3.14 works)
+- `pip` (comes with Python)
+
+Check your Python command before anything else - the name differs by
+system:
 
 ```bash
-# 1. Build the database (once, or whenever you want fresh seed data)
-cd database
-python3 populate.py
-
-# 2. Start the Modbus PLC (separate terminal)
-cd plc_modbus
-pip install -r requirements.txt
-python3 plc_modbus_server.py
-
-# 3. Start the DNP3 PLC (separate terminal)
-cd plc_dnp3
-python3 plc_dnp3_server.py
-
-# 4. Start the web app (separate terminal)
-cd scada_app
-pip install -r requirements.txt
-python3 app.py
+python --version
 ```
 
-Then open **http://127.0.0.1:5000** and log in with one of the seed
-accounts printed by `populate.py` (e.g. `operator1` / `Operator!2026`).
+If that fails, try:
 
-All three processes (web app + both PLCs) need to stay running at the
-same time; if one is stopped, the dashboard will show that PLC as
-unreachable.
+```bash
+python3 --version
+```
+
+Whichever one printed a version number is **your Python command** - use
+that one everywhere below instead of `python`. On Windows (and on most
+systems with a recent Python, 3.10+), it is usually just `python`.
+
+## Getting the code
+
+If you haven't cloned the repo yet:
+
+```bash
+git clone https://github.com/SualpAytug/CS437-SCADA-App.git
+cd CS437-SCADA-App
+```
+
+Everything below assumes your terminal is inside this `CS437-SCADA-App`
+folder (the one with `database/`, `scada_app/`, etc. in it).
+
+## Running it locally (3 terminals, in this order)
+
+You need **three terminal windows open at the same time**, each
+navigated into the project folder first. Nothing runs without the other
+two - the web app needs both PLCs running, so start them first.
+
+### Terminal 1 - Modbus PLC (the primary pump controller)
+
+```bash
+cd plc_modbus
+pip install -r requirements.txt
+python plc_modbus_server.py
+```
+
+Leave this window open. You should see log lines like
+`Starting simulated Modbus TCP PLC on 0.0.0.0:5020` - that means it's
+working. Don't close this window.
+
+### Terminal 2 - DNP3 PLC (the auxiliary valve controller)
+
+Open a **new** terminal window, then:
+
+```bash
+cd plc_dnp3
+python plc_dnp3_server.py
+```
+
+Again, leave this running. You should see
+`Starting simulated DNP3 PLC on 0.0.0.0:20000`.
+
+### Terminal 3 - the database, then the web app
+
+Open a **third** terminal window.
+
+First, build the database (only needs to be done once, or whenever you
+want to reset the data back to fresh fake records):
+
+```bash
+cd database
+python populate.py
+```
+
+This prints a list of usernames and passwords to the terminal - copy
+one down, you'll need it to log in (e.g. `operator1` / `Operator!2026`).
+
+Then start the web app:
+
+```bash
+cd ../scada_app
+pip install -r requirements.txt
+python app.py
+```
+
+You should see `Running on http://127.0.0.1:5000`.
+
+### Open it in your browser
+
+Go to **http://127.0.0.1:5000** and log in with one of the usernames
+`populate.py` printed in Terminal 3.
+
+All three terminals must stay open the whole time you're using the app.
+If the dashboard shows a PLC as "unreachable," check that its terminal
+(1 or 2) is still running without errors.
 
 ## Why the PLCs are separate processes
 
