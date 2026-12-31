@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Pump Station SCADA{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>District Pump Station - Live Overview</h1>
+    <h2>Last refreshed {{ now }} &middot; Mode: {{ cfg['mode'] if cfg else 'unknown' }}</h2>
+
+    <div class="grid" id="live-stats">
+        <div class="stat"><div class="label">Pump RPM</div><div class="value" id="v-rpm">{{ modbus.rpm if modbus else '—' }}</div></div>
+        <div class="stat"><div class="label">Line Pressure (bar)</div><div class="value" id="v-pressure">{{ "%.1f"|format(modbus.pressure_bar) if modbus else '—' }}</div></div>
+        <div class="stat"><div class="label">Power Consumption (kW)</div><div class="value" id="v-power">{{ modbus.power_kw if modbus else '—' }}</div></div>
+        <div class="stat"><div class="label">Pump Status</div><div class="value" id="v-fault">
+            {% if modbus and modbus.fault %}<span class="pill-fault">FAULT</span>{% else %}<span class="pill-ok">Normal</span>{% endif %}
+        </div></div>
+    </div>
+</div>
+
+<div class="card">
+    <h1>Auxiliary System (DNP3 - West Valve Station)</h1>
+    <div class="grid">
+        <div class="stat"><div class="label">Valve Position</div><div class="value" id="v-valve">{{ dnp3.valve_position_pct if dnp3 else '—' }}%</div></div>
+        <div class="stat"><div class="label">Flow Rate (L/s)</div><div class="value" id="v-flow">{{ dnp3.flow_rate_lps if dnp3 else '—' }}</div></div>
+        <div class="stat"><div class="label">Secondary Pressure (bar)</div><div class="value" id="v-secpressure">{{ "%.1f"|format(dnp3.secondary_pressure_bar) if dnp3 else '—' }}</div></div>
+    </div>
+    {% if not modbus %}<p class="muted" style="color:#ff8a65">Modbus PLC unreachable - is plc_modbus_server.py running?</p>{% endif %}
+    {% if not dnp3 %}<p class="muted" style="color:#ff8a65">DNP3 PLC unreachable - is plc_dnp3_server.py running?</p>{% endif %}
+</div>
+
+<div class="card">
+    <h1>Recent Pump Fault Alarms</h1>
+    <table>
+        <tr><th>Time</th><th>Code</th><th>Description</th><th>Severity</th><th>Status</th></tr>
+        {% for f in recent_faults %}
+        <tr>
+            <td>{{ f['timestamp'] }}</td>
+            <td>{{ f['fault_code'] }}</td>
+            <td>{{ f['description'] }}</td>
+            <td><span class="badge badge-{{ f['severity'] }}">{{ f['severity'] }}</span></td>
+            <td>{{ 'Acknowledged' if f['acknowledged'] else 'Open' }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="muted" style="margin-top:10px;"><a href="{{ url_for('faults') }}" style="color:var(--accent)">View all fault alarms &rarr;</a></p>
+</div>
+
+<script>
+// Poll live readings every 3s without a full page reload.
+async function refresh() {
+    try {
+        const r = await fetch("{{ url_for('api_live_readings') }}");
+        const data = await r.json();
+        if (data.modbus) {
+            document.getElementById('v-rpm').textContent = data.modbus.rpm;
+            document.getElementById('v-pressure').textContent = data.modbus.pressure_bar.toFixed(1);
+            document.getElementById('v-power').textContent = data.modbus.power_kw;
+            document.getElementById('v-fault').innerHTML = data.modbus.fault
+                ? '<span class="pill-fault">FAULT</span>' : '<span class="pill-ok">Normal</span>';
+        }
+        if (data.dnp3) {
+            document.getElementById('v-valve').textContent = data.dnp3.valve_position_pct + '%';
+            document.getElementById('v-flow').textContent = data.dnp3.flow_rate_lps;
+            document.getElementById('v-secpressure').textContent = data.dnp3.secondary_pressure_bar.toFixed(1);
+        }
+    } catch (e) { console.warn('refresh failed', e); }
+}
+setInterval(refresh, 3000);
+</script>
+{% endblock %}

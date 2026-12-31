@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Pump Station SCADA{% endblock %}</title>
+    <style>
+        :root {
+            --bg: #0e1420; --panel: #161d2b; --accent: #3ea6ff; --ok: #35d07f;
+            --warn: #f5a623; --crit: #ff5252; --text: #e6e9ef; --muted: #8b93a7;
+        }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: 'Segoe UI', Arial, sans-serif; background:var(--bg); color:var(--text); }
+        nav { background:var(--panel); padding:12px 24px; display:flex; align-items:center; gap:18px; border-bottom:1px solid #263047; }
+        nav a { color:var(--muted); text-decoration:none; font-size:14px; padding:6px 10px; border-radius:6px; }
+        nav a:hover, nav a.active { color:#fff; background:#20293d; }
+        nav .brand { color:#fff; font-weight:600; margin-right:12px; }
+        nav .spacer { flex:1; }
+        main { padding:24px; max-width:1100px; margin:0 auto; }
+        .card { background:var(--panel); border:1px solid #263047; border-radius:10px; padding:18px; margin-bottom:18px; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+        .stat { background:#1c2537; border-radius:8px; padding:14px; }
+        .stat .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+        .stat .value { font-size:28px; font-weight:600; margin-top:4px; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #263047; }
+        th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; }
+        .badge { padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge-low{background:#2a3a2f;color:var(--ok)} .badge-medium{background:#3a3220;color:var(--warn)}
+        .badge-high{background:#3a2420;color:#ff8a65} .badge-critical{background:#3a2024;color:var(--crit)}
+        .badge-info{background:#20293d;color:var(--accent)}
+        .btn { background:var(--accent); color:#031321; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer; }
+        .btn:hover { opacity:.9; }
+        .btn-outline { background:transparent; border:1px solid #324056; color:var(--text); }
+        input, select { background:#0e1420; border:1px solid #324056; color:var(--text); padding:8px 10px; border-radius:6px; width:100%; }
+        label { font-size:13px; color:var(--muted); display:block; margin-bottom:4px; }
+        form .field { margin-bottom:14px; }
+        .flash { background:#20293d; border-left:3px solid var(--accent); padding:10px 14px; border-radius:6px; margin-bottom:16px; }
+        h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; color:var(--muted); font-weight:500; margin-top:0;}
+        .muted { color:var(--muted); font-size:13px; }
+        .pill-ok { color: var(--ok); } .pill-fault { color: var(--crit); font-weight:600; }
+    </style>
+</head>
+<body>
+<nav>
+    <span class="brand">&#9881; Pump Station SCADA</span>
+    {% if session.get('username') %}
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('faults') }}">Fault Alarms</a>
+    <a href="{{ url_for('pressure_logs') }}">Pressure Logs</a>
+    <a href="{{ url_for('power_logs') }}">Power Alerts</a>
+    <a href="{{ url_for('control') }}">Pump Control</a>
+    <a href="{{ url_for('monitoring') }}">Monitoring</a>
+    <span class="spacer"></span>
+    <span class="muted">{{ session.get('username') }} ({{ session.get('role') }})</span>
+    <a href="{{ url_for('logout') }}">Log out</a>
+    {% endif %}
+</nav>
+<main>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+        {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

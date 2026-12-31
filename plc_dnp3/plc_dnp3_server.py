@@ -32,14 +32,28 @@ Run:
 """
 import argparse
 import logging
+import os
 import random
 import socket
 import struct
+import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "monitoring"))
+try:
+    from monitor import log_event
+except ImportError:
+    def log_event(*args, **kwargs):  # monitoring module optional for standalone testing
+        pass
+
 logging.basicConfig(level=logging.INFO, format="[PLC-DNP3] %(asctime)s %(message)s")
 log = logging.getLogger(__name__)
+
+# The IP we'd expect the real SCADA app to write from. This is ONLY used
+# here to flag suspicious writes for the monitoring page - the vulnerable
+# PLC does NOT actually block anything, it accepts every write regardless.
+EXPECTED_SCADA_IP = os.environ.get("EXPECTED_SCADA_IP", "127.0.0.1")
 
 START_BYTES = b"\x05\x64"
 
@@ -147,6 +161,16 @@ def handle_client(conn: socket.socket, addr):
                 with points_lock:
                     points[idx] = value
                 log.info(f"WRITE point {idx} <- {value} (from {addr})  ** no auth check at protocol layer **")
+
+                source_ip = addr[0]
+                if source_ip != EXPECTED_SCADA_IP:
+                    log_event(page="dnp3-plc", category="attack", source_ip=source_ip,
+                               attack_type="Unauthorized Direct PLC Write (DNP3)", severity="critical",
+                               details=f"point {idx} silently changed to {value} - no authentication at all")
+                else:
+                    log_event(page="dnp3-plc", category="plc_write", source_ip=source_ip,
+                               severity="info", details=f"point {idx} set to {value}")
+
                 conn.sendall(build_frame(FUNC_RESPONSE, idx, value))
 
             else:

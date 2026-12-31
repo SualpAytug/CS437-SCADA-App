@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Pump Control - Pump Station SCADA{% endblock %}
+{% block content %}
+<div class="card" style="max-width:500px;">
+    <h1>Pump Control</h1>
+    <h2>Switch mode and set target RPM for District Line A</h2>
+    <form method="POST">
+        <div class="field">
+            <label>Operating Mode</label>
+            <select name="mode">
+                <option value="automatic" {{ 'selected' if cfg and cfg['mode']=='automatic' }}>Automatic</option>
+                <option value="manual" {{ 'selected' if cfg and cfg['mode']=='manual' }}>Manual</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Target RPM (manual mode only)</label>
+            <input type="number" name="target_rpm" min="0" max="3000" value="{{ cfg['target_rpm'] if cfg else 1450 }}">
+        </div>
+        <button class="btn" type="submit">Apply</button>
+    </form>
+</div>
+
+<div class="card" style="max-width:500px;">
+    <h1>Auxiliary Valve (DNP3)</h1>
+    <h2>West Gallery valve position: {{ dnp3.valve_position_pct if dnp3 else '—' }}%</h2>
+    <p class="muted">Valve control panel - to be wired up alongside the DNP3 vulnerability work.</p>
+</div>
+{% endblock %}

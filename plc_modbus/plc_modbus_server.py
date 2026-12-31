@@ -21,10 +21,19 @@ Run:
     python3 plc_modbus_server.py --port 5020
 """
 import argparse
+import os
 import random
+import sys
 import threading
 import time
 import logging
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "monitoring"))
+try:
+    from monitor import log_event
+except ImportError:
+    def log_event(*args, **kwargs):  # monitoring module optional for standalone testing
+        pass
 
 from pymodbus.datastore import (
     ModbusSequentialDataBlock,
@@ -47,6 +56,31 @@ REG_FAULT = 4
 BASELINE_RPM = 1450
 BASELINE_PRESSURE = 5.5
 BASELINE_POWER = 62.0
+
+# NOTE on a real monitoring gap, worth mentioning in the report: pymodbus's
+# synchronous TCP server API does not expose the client's source IP to this
+# tracer hook for plain Modbus TCP (only for Modbus over UDP). In other
+# words, this PLC cannot even tell WHO wrote to it - it has neither
+# authentication NOR reliable attribution. We still log every write so the
+# monitoring page shows that *a* write happened, we just can't say by whom
+# without deeper packet-level instrumentation (e.g. a network tap).
+WRITE_FUNCTION_CODES = {6, 16}  # Write Single Register, Write Multiple Registers
+
+
+def trace_request(request, *addr):
+    """pymodbus calls this for every request it receives, before executing
+    it - we use it purely for monitoring/visibility, not enforcement."""
+    try:
+        fc = getattr(request, "function_code", None)
+        if fc in WRITE_FUNCTION_CODES:
+            value = getattr(request, "value", getattr(request, "values", None))
+            address = getattr(request, "address", None)
+            log_event(page="modbus-plc", category="attack", source_ip="unknown",
+                      attack_type="Unauthorized Direct PLC Write (Modbus TCP)", severity="critical",
+                      details=f"register {address} changed to {value} - no authentication, "
+                              f"and source IP cannot even be attributed at this protocol layer")
+    except Exception as e:
+        log.warning(f"trace_request logging failed: {e}")
 
 
 def simulate_physics(context, stop_event):
@@ -119,7 +153,8 @@ def main():
     log.info(f"Starting simulated Modbus TCP PLC on {args.host}:{args.port}")
     log.info("Registers: 0=RPM 1=pressure*10 2=power_kw 3=mode(0auto/1manual) 4=fault_flag")
     try:
-        StartTcpServer(context=context, identity=identity, address=(args.host, args.port))
+        StartTcpServer(context=context, identity=identity, address=(args.host, args.port),
+                        request_tracer=trace_request)
     finally:
         stop_event.set()
 
